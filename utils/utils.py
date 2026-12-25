@@ -1,7 +1,11 @@
 import numpy as np
-from sklearn.model_selection import StratifiedKFold, cross_val_score
+import torch
+from sklearn.model_selection import StratifiedKFold, cross_val_score, train_test_split
 from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import RandomForestClassifier
+from torch.utils.data import TensorDataset, DataLoader
+
+
 
 # a shared function for one-hot encoding promoter sequences
 def one_hot_encode(seq):
@@ -51,7 +55,7 @@ def random_forest_cross_val(metadata, one_hot):
 
     return rf_cv
 
-def tata_anywhere_cross_val(metadata, one_hot):
+def tata_anywhere_cross_val(metadata):
     y = metadata['high_expression'].values
     tata_present = metadata[['tata_present']].values
     # use stratified k fold to average AUC across a couple of train splits
@@ -64,4 +68,23 @@ def tata_anywhere_cross_val(metadata, one_hot):
     #print(f"Std AUC:  {ta_cv.std():.3f}")
 
     return ta_cv
-    
+
+def MLP_train(metadata, one_hot):
+    # X is your (2000, 800) one-hot matrix, y is (2000,) labels
+    # 1. MPS needs float32, not NumPy's default float64
+    X_t = torch.tensor(one_hot, dtype=torch.float32)
+    y_t = torch.tensor(metadata['high_expression'].values, dtype=torch.float32)
+
+    # same 80/20 test split, I'm confused about what stratify does. Make sure there are the same amount of high_expression in test and train?
+    X_Train, X_test, y_train, y_test = train_test_split(
+        X_t, y_t, test_size = 0.2, stratify = y_t, random_state=42
+    )
+
+    #Wrap in a DataLoader
+    train_ds = TensorDataset(X_Train, y_train)
+    train_dl = DataLoader(train_ds, batch_size=32, shuffle=True)
+
+    print(train_ds)
+    print(X_Train.shape, X_Train.dtype)
+
+
